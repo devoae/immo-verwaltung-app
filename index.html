@@ -606,6 +606,12 @@
           <line x1="2" y1="15" x2="16" y2="15"/>
         </svg></span>
       </button>
+      <button data-view="cashflow" data-label="Cashflow" title="Cashflow">
+        <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="2.5,12.5 6.5,8 9.5,10.5 15.5,4"/>
+          <polyline points="11.3,4 15.5,4 15.5,8.2"/>
+        </svg></span>
+      </button>
       <button data-view="rechner" data-label="Darlehensrechner" title="Darlehensrechner">
         <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="2" width="12" height="14" rx="1.8"/><rect x="5.2" y="4.2" width="7.6" height="3" rx=".6"/>
@@ -678,6 +684,7 @@
     <div class="view active" id="view-dashboard"></div>
     <div class="view" id="view-objekte"></div>
     <div class="view" id="view-finanzierung"></div>
+    <div class="view" id="view-cashflow"></div>
     <div class="view" id="view-rechner"></div>
     <div class="view" id="view-wertermittlung"></div>
     <div class="view" id="view-miete"></div>
@@ -835,6 +842,7 @@ function defaultData() {
       { id: uid(), objektId, datum: "2026-02-10", kategorie: "Maklerprovision (Kaufnebenkosten)", betrag: 7000.00, umlagefaehig: false, beschreibung: "Beispiel-Eintrag" },
       { id: uid(), objektId, datum: "2026-02-15", kategorie: "Müll/Wasser/Abwasser", betrag: 1000.00, umlagefaehig: true, beschreibung: "Beispiel-Eintrag" }
     ],
+    cashflowPosten: [],
     fahrzeuge: [
       { id: uid(), marke: "Beispielmarke", modell: "Beispielmodell", baujahr: 2010, farbe: "Grau", km: 150000, status: "Bestand", kaufpreis: 1000, investitionGeplant: 300, investitionIst: 0, zielpreis: 1800, verkaufspreis: null, tuevBis: "", partner: "", bildUrl: "", notizen: "Beispiel-Eintrag zum Ausprobieren" }
     ]
@@ -875,6 +883,8 @@ function normalizeData(parsed) {
   });
   if (parsed.fahrzeuge === undefined) parsed.fahrzeuge = [];
   parsed.fahrzeuge.forEach(f => { if (!f.id) f.id = uid(); });
+  if (parsed.cashflowPosten === undefined) parsed.cashflowPosten = [];
+  parsed.cashflowPosten.forEach(p => { if (!p.id) p.id = uid(); });
   return parsed;
 }
 
@@ -2175,6 +2185,140 @@ function renderFinanzierung() {
 }
 
 // ============================================================
+// CASHFLOW (pro Objekt & Jahr — frei editierbar/löschbar, auf Wunsch
+// Devrans bewusst NICHT live aus Buchungen/Finanzierung abgeleitet,
+// sondern eine eigene, jederzeit per Hand änderbare Liste je Objekt+Jahr.
+// "Vorschlag übernehmen" kopiert die aktuellen Zahlen einmalig hinein.
+// ============================================================
+let cashflowJahrByObjekt = {};
+
+function cashflowPostenFuer(objektId, jahr) {
+  return DATA.cashflowPosten.filter(p => p.objektId === objektId && Number(p.jahr) === Number(jahr));
+}
+
+function cashflowSumme(objektId, jahr) {
+  return cashflowPostenFuer(objektId, jahr)
+    .reduce((s, p) => s + (p.typ === "einnahme" ? Number(p.betrag) : -Number(p.betrag)), 0);
+}
+
+function renderCashflow() {
+  const el = document.getElementById("view-cashflow");
+  if (DATA.objekte.length === 0) {
+    el.innerHTML = `<div class="card"><div class="empty">Erst ein Objekt unter "🏗️ Objekte" anlegen.</div></div>`;
+    return;
+  }
+
+  const heuteJahr = new Date().getFullYear();
+  let html = "";
+  for (const o of DATA.objekte) {
+    const jahr = cashflowJahrByObjekt[o.id] || heuteJahr;
+    const jahrSet = new Set([heuteJahr, heuteJahr - 1, heuteJahr - 2, jahr]);
+    DATA.cashflowPosten.filter(p => p.objektId === o.id).forEach(p => jahrSet.add(Number(p.jahr)));
+    const jahrOptions = Array.from(jahrSet).sort((a, b) => b - a)
+      .map(j => `<option value="${j}" ${j === jahr ? "selected" : ""}>${j}</option>`).join("");
+
+    const posten = cashflowPostenFuer(o.id, jahr);
+    const summe = cashflowSumme(o.id, jahr);
+
+    const rows = posten.length ? posten.map(p => `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--card-border-soft)">
+        <span style="cursor:pointer; flex:1" onclick="editCashflowPosten('${p.id}')" title="Zum Bearbeiten klicken">${p.bezeichnung}</span>
+        <span class="num" style="cursor:pointer; color:${p.typ === "einnahme" ? "var(--green)" : "var(--red)"}" onclick="editCashflowPosten('${p.id}')" title="Zum Bearbeiten klicken">${p.typ === "einnahme" ? "+" : "−"} ${fmtEUR(Math.abs(Number(p.betrag)))}</span>
+        <button class="danger" onclick="deleteCashflowPosten('${p.id}')" title="Position löschen">🗑</button>
+      </div>`).join("") : `<div class="empty" style="padding:10px 0">Noch keine Positionen für ${jahr}.</div>`;
+
+    html += `<div class="card">
+      ${listingHero(o, "Cashflow")}
+
+      <div class="field" style="max-width:130px">
+        <label>Jahr</label>
+        <select onchange="cashflowJahrByObjekt['${o.id}']=Number(this.value); renderCashflow();">${jahrOptions}</select>
+      </div>
+
+      <div class="grid-kpi" style="margin-top:14px">
+        <div class="kpi hero">
+          <div class="label">Cashflow ${jahr}</div>
+          <div class="value ${summe >= 0 ? "green" : "red"}">${summe >= 0 ? "+" : ""}${fmtEUR(summe)}</div>
+          <div class="sub-note">${fmtEUR(summe / 12)}/Monat im Schnitt · Einnahmen − Ausgaben dieses Jahres</div>
+        </div>
+      </div>
+
+      <div style="margin-top:6px">${rows}</div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px">
+        <button class="primary" onclick="addCashflowPosten('${o.id}', ${jahr}, 'einnahme')">+ Einnahme</button>
+        <button class="primary" style="background:var(--red); border-color:var(--red)" onclick="addCashflowPosten('${o.id}', ${jahr}, 'ausgabe')">+ Ausgabe</button>
+        <button class="ghost" onclick="cashflowVorschlagUebernehmen('${o.id}', ${jahr})">Vorschlag aus Buchungen/Finanzierung übernehmen</button>
+      </div>
+      <div class="note">Alle Positionen hier sind frei editierbar und löschbar (Klick auf eine Zeile = bearbeiten) — unabhängig von "💶 Buchungen" und "🏦 Finanzierung". "Vorschlag übernehmen" kopiert einmalig die aktuellen Zahlen aus Mieteinnahmen, nicht umlagefähigen Kosten sowie Zins/Tilgung des gewählten Jahres als Startpunkt in diese Liste; spätere Änderungen in Buchungen/Finanzierung wirken sich NICHT automatisch hier aus.</div>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+async function addCashflowPosten(objektId, jahr, typ) {
+  const result = await openFieldModal(typ === "einnahme" ? "Einnahme hinzufügen" : "Ausgabe hinzufügen", [
+    { name: "bezeichnung", label: "Bezeichnung", type: "text" },
+    { name: "betrag", label: "Betrag (€)", type: "number", step: "0.01" }
+  ]);
+  if (!result || !result.bezeichnung.trim() || !Number(result.betrag)) return;
+  DATA.cashflowPosten.push({
+    id: uid(),
+    objektId,
+    jahr: Number(jahr),
+    bezeichnung: result.bezeichnung.trim(),
+    betrag: Number(result.betrag),
+    typ
+  });
+  saveData(); renderAll();
+}
+
+async function editCashflowPosten(id) {
+  const p = DATA.cashflowPosten.find(x => x.id === id);
+  if (!p) return;
+  const result = await openFieldModal(p.typ === "einnahme" ? "Einnahme bearbeiten" : "Ausgabe bearbeiten", [
+    { name: "bezeichnung", label: "Bezeichnung", type: "text", value: p.bezeichnung },
+    { name: "betrag", label: "Betrag (€)", type: "number", step: "0.01", value: p.betrag }
+  ]);
+  if (!result || !result.bezeichnung.trim() || !Number(result.betrag)) return;
+  p.bezeichnung = result.bezeichnung.trim();
+  p.betrag = Number(result.betrag);
+  saveData(); renderAll();
+}
+
+function deleteCashflowPosten(id) {
+  DATA.cashflowPosten = DATA.cashflowPosten.filter(p => p.id !== id);
+  saveData(); renderAll();
+}
+
+function cashflowVorschlagUebernehmen(objektId, jahr) {
+  const o = getObjekt(objektId);
+  if (!o) return;
+  const jahrNum = Number(jahr);
+
+  const miete = DATA.mieteinnahmen
+    .filter(m => m.objektId === objektId && !m.steuerfrei && m.datum && new Date(m.datum).getFullYear() === jahrNum)
+    .reduce((s, m) => s + Number(m.betrag), 0);
+  const kosten = DATA.kosten
+    .filter(k => k.objektId === objektId && !k.umlagefaehig && k.datum && new Date(k.datum).getFullYear() === jahrNum)
+    .reduce((s, k) => s + Number(k.betrag), 0);
+  const jahresZeile = amortisationJaehrlich(o).find(r => r.jahr === jahrNum);
+
+  const neu = [];
+  if (miete) neu.push({ bezeichnung: "Mieteinnahmen (aus Buchungen)", betrag: Math.round(miete * 100) / 100, typ: "einnahme" });
+  if (kosten) neu.push({ bezeichnung: "Kosten, nicht umlagefähig (aus Buchungen)", betrag: Math.round(kosten * 100) / 100, typ: "ausgabe" });
+  if (jahresZeile && jahresZeile.zinsen) neu.push({ bezeichnung: "Zinsen (aus Finanzierung)", betrag: Math.round(jahresZeile.zinsen * 100) / 100, typ: "ausgabe" });
+  if (jahresZeile && jahresZeile.tilgung) neu.push({ bezeichnung: "Tilgung (aus Finanzierung)", betrag: Math.round(jahresZeile.tilgung * 100) / 100, typ: "ausgabe" });
+
+  if (!neu.length) {
+    alert(`Für ${jahrNum} wurden keine Buchungen oder Finanzierungsdaten gefunden.`);
+    return;
+  }
+  neu.forEach(n => DATA.cashflowPosten.push({ id: uid(), objektId, jahr: jahrNum, ...n }));
+  saveData(); renderAll();
+}
+
+// ============================================================
 // WERTERMITTLUNG (Marktwert & Beleihungswert)
 // ============================================================
 function renderWertermittlung() {
@@ -3192,6 +3336,7 @@ function renderAll() {
   renderDashboard();
   renderObjekte();
   renderFinanzierung();
+  renderCashflow();
   renderRechner();
   renderWertermittlung();
   renderBuchungen();
@@ -3208,6 +3353,7 @@ const VIEW_TITLES = {
   dashboard:          ["Übersicht", "Immobilien, Fahrzeuge, Finanzierung und Vermögensaufbau — alles an einem Ort."],
   objekte:            ["Objekte", "Alle Immobilien mit Einheiten, Mietern und Eckdaten."],
   finanzierung:       ["Finanzierung & Vermögen", "Darlehen, Restschuld, Tilgung und Vermögensaufbau je Objekt."],
+  cashflow:           ["Cashflow", "Was nach Mieteinnahmen, Kosten, Zins und Tilgung übrig bleibt — frei bearbeitbar je Haus und Jahr."],
   rechner:            ["Darlehensrechner", "Monatsrate, Zins- und Tilgungsanteil für ein Darlehen durchrechnen."],
   wertermittlung:     ["Wertermittlung", "Markt- und Beleihungswert je Objekt nach hinterlegten Annahmen."],
   miete:              ["Buchungen", "Mieteinnahmen und Kosten je Objekt erfassen."],
