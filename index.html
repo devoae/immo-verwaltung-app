@@ -226,6 +226,15 @@
     backdrop-filter: blur(var(--glass-blur));
     -webkit-backdrop-filter: blur(var(--glass-blur));
     transition: transform .28s var(--lift-ease), box-shadow .28s var(--lift-ease), border-color .2s ease, background .2s ease;
+    /* min-width:0 behebt "Grid-/Flex-Blowout": .card wird an mehreren
+       Stellen als Grid- oder Flex-Kind eingesetzt (z.B. .grid-row2). Ohne
+       diese Zeile verweigern Grid-/Flex-Kinder per Spezifikation das
+       Schrumpfen unter die eigene Inhaltsbreite (Default: min-width:auto)
+       -- eine breite Tabelle im Inneren hätte sonst trotz
+       "overflow-x:auto"-Wrapper die ganze Karte (und damit die ganze
+       Seite) nach rechts aufgedrückt. In normalen Block-Kontexten ändert
+       min-width:0 nichts am Aussehen (das ist dort ohnehin der Default). */
+    min-width: 0;
   }
   .card:hover {
     transform: translateY(-5px);
@@ -296,6 +305,7 @@
     backdrop-filter: blur(var(--glass-blur));
     -webkit-backdrop-filter: blur(var(--glass-blur));
     transition: transform .25s var(--lift-ease), box-shadow .25s var(--lift-ease), border-color .15s ease, background .15s ease;
+    min-width: 0; /* Grid-Blowout-Schutz, siehe Kommentar bei .card */
   }
   .kpi:hover {
     transform: translateY(-4px);
@@ -361,6 +371,7 @@
     padding: 20px 22px;
     box-shadow: var(--shadow-card);
     transition: transform .28s var(--lift-ease), box-shadow .28s var(--lift-ease);
+    min-width: 0; /* Grid-Blowout-Schutz, siehe Kommentar bei .card */
   }
   .stat-chart-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,.4); }
   .stat-chart-card .label { font-size: 12.5px; font-weight: 700; letter-spacing: .01em; opacity: .85; margin-bottom: 8px; }
@@ -452,12 +463,86 @@
   }
 
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--card-border-soft); }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--card-border-soft); white-space: nowrap; }
   th { color: var(--muted); font-weight: 600; font-size: 11.5px; letter-spacing: 0; }
   tbody tr { transition: background .12s ease; }
   tbody tr:hover { background: var(--card-hover); }
   tr:last-child td { border-bottom: none; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+
+  /* ---------- Tabellen auf schmalen Bildschirmen ----------
+     Grundproblem (behoben 24.12.2026): Tabellen mit vielen Spalten
+     (Fahrzeugbestand 10 Spalten, Einheiten 7 Spalten, Buchungen 7 Spalten
+     usw.) waren breiter als der Bildschirm. Da nichts das begrenzt hat,
+     wurde nicht nur die Tabelle, sondern die GESAMTE Seite breiter als
+     das Handydisplay -- mobile Browser reagieren darauf, indem sie die
+     komplette Seite verkleinern ("zoomen"), damit alles reinpasst. Das
+     war der eigentliche Grund, warum auf dem Handy plötzlich alles winzig
+     aussah, nicht nur die Tabellen selbst.
+     Lösung: jede Tabelle bekommt automatisch (per JS, s. wrapTablesForScroll())
+     einen eigenen Scroll-Container. Nur die Tabelle scrollt seitlich bei
+     Bedarf, der Rest der Seite bleibt exakt auf Bildschirmbreite -- kein
+     Auto-Zoom mehr, keine abgeschnittenen Spalten mehr. */
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    position: relative;
+  }
+  .table-scroll table { width: auto; min-width: 100%; }
+  /* Dezenter Verlauf am rechten Rand als visueller Hinweis "hier geht's
+     weiter" -- blendet sich per JS aus, sobald bis zum Ende gescrollt
+     wurde (Klasse .at-end, siehe updateScrollFade()). */
+  .table-scroll::after {
+    content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 28px;
+    background: linear-gradient(90deg, transparent, var(--card) 125%);
+    pointer-events: none; opacity: 1; transition: opacity .2s ease;
+  }
+  .table-scroll.at-end::after { opacity: 0; }
+  .table-scroll.no-overflow::after { opacity: 0; }
+
+  @media (max-width: 640px) {
+    th, td { padding: 10px 11px; font-size: 12.5px; }
+    th { font-size: 10.5px; }
+    td.num, th.num { font-size: 12.5px; }
+  }
+
+  /* ---------- "Steckbrief"-Tabellen (Label/Wert-Paare) ----------
+     Eckdaten-Tabelle je Objekt (Typ/Baujahr/Wohnfläche/... in 4 Spalten:
+     Label, Wert, Label, Wert) -- auf schmalen Screens zu eng für 4
+     nebeneinander liegende Spalten. Statt seitlich zu scrollen (dabei
+     verliert man den Bezug Label->Wert leicht aus den Augen), wird jede
+     Zeile hier in 2 gestapelte Label-über-Wert-Paare umgebrochen. */
+  @media (max-width: 640px) {
+    .kv-table, .kv-table tbody, .kv-table tr, .kv-table td { display: block; width: 100%; }
+    .kv-table tr { padding: 6px 0 12px; border-bottom: 1px solid var(--card-border-soft); }
+    .kv-table tr:last-child { border-bottom: none; }
+    .kv-table td { padding: 2px 0; border-bottom: none; white-space: normal; }
+    .kv-table td:nth-child(odd) { color: var(--muted); font-size: 11px; font-weight: 600; padding-top: 8px; }
+    .kv-table td:nth-child(odd):first-child { padding-top: 0; }
+    .kv-table td:empty { display: none; }
+  }
+
+  /* ---------- Herleitungs-/Rechenschritt-Tabellen ----------
+     Marktwert-/Beleihungswert-Herleitung: je Zeile ein Rechenschritt aus
+     Bezeichnung, optionaler Formel/Zwischendetail und Betrag (3 Spalten).
+     Nebeneinander auf schmalen Screens zu eng (Betrag landet außerhalb
+     des sichtbaren Bereichs, erst durch seitliches Scrollen sichtbar).
+     Gestapelt liest sich das wie eine klare Rechenschritt-Liste: Zeile,
+     Detail, fett hervorgehobener Betrag. */
+  @media (max-width: 640px) {
+    .derivation-table, .derivation-table tbody, .derivation-table tr, .derivation-table td {
+      display: block; width: 100%;
+    }
+    .derivation-table tr { padding: 9px 0; border-bottom: 1px solid var(--card-border-soft); }
+    .derivation-table tr:last-child { border-bottom: none; }
+    .derivation-table td { padding: 1px 0; border-bottom: none; text-align: left !important; white-space: normal; }
+    .derivation-table td:first-child { font-weight: 600; }
+    .derivation-table td:nth-child(2):not(:empty) { color: var(--muted); font-size: 11.5px; margin-top: 1px; }
+    .derivation-table td.num:last-child { font-size: 15px; font-weight: 700; margin-top: 3px; }
+    .derivation-table tr.subtotal td.num:last-child { color: var(--accent-strong); }
+    .derivation-table td:empty { display: none; }
+  }
   .tag {
     display: inline-block;
     padding: 4px 12px;
@@ -472,7 +557,15 @@
   .tag.muted { background: var(--bg-elevated); color: var(--muted); }
 
   form.inline { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; margin-top: 20px; }
-  .field { display: flex; flex-direction: column; gap: 7px; }
+  /* min-width:0 + max-width:100% -- Grid-/Flex-Blowout-Schutz (siehe
+     Kommentar bei .card): ein <select> mit langer Options-Beschriftung
+     (z.B. eine volle Objektadresse) hat sonst eine riesige Eigenbreite,
+     die das ganze .field-Element (und damit das Formular/die Seite)
+     nach rechts aufdrückt, selbst bei flex-wrap. Mit max-width:100% wird
+     der Text im geschlossenen Auswahlfeld stattdessen einfach
+     abgeschnitten -- Standardverhalten, kein Datenverlust (volle
+     Beschriftung bleibt beim Aufklappen sichtbar). */
+  .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; max-width: 100%; }
   .field label { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
   .field input, .field select, .field textarea {
     background: var(--bg-elevated);
@@ -483,6 +576,8 @@
     font-size: 13.5px;
     font-family: inherit;
     min-width: 130px;
+    max-width: 100%;
+    box-sizing: border-box;
     transition: border-color .15s ease, box-shadow .15s ease;
   }
   .field input:focus, .field select:focus, .field textarea:focus {
@@ -629,6 +724,7 @@
     border-radius: var(--radius-lg); box-shadow: var(--shadow-card);
     backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
     transition: transform .25s var(--lift-ease), box-shadow .25s var(--lift-ease), border-color .15s ease;
+    min-width: 0; /* Grid-Blowout-Schutz, siehe Kommentar bei .card */
   }
   .value-split .half:hover {
     transform: translateY(-5px); border-color: var(--card-border);
@@ -2050,7 +2146,7 @@ function renderObjekte() {
         <div style="display:flex; justify-content:flex-end; margin:-6px 0 14px">
           <button class="danger" onclick="deleteObjekt('${o.id}')">Objekt löschen</button>
         </div>
-        <table>
+        <table class="kv-table">
           <tr><td>Typ</td><td>${o.typ || "–"}</td><td>Baujahr</td><td>${o.baujahr || "–"}</td></tr>
           <tr><td>Wohnfläche</td><td>${o.wohnflaeche || "–"} m²</td><td>Grundstück</td><td>${o.grundstueck || "–"} m²</td></tr>
           <tr><td>Energieeffizienzklasse</td><td>${o.energieeffizienzklasse || "–"}</td><td>Kaufpreis</td><td>${fmtEUR(o.kaufpreis)}</td></tr>
@@ -2100,11 +2196,11 @@ function renderObjekte() {
         <table>
           <tr><th>Name</th><th class="num">Fläche (m²)</th><th class="num">Zimmer</th><th class="num">Kaltmiete €</th><th>Status</th><th>Mieter</th><th></th></tr>
           ${o.einheiten.map(e => `
-            <tr>
-              <td>${e.name}</td><td class="num">${e.flaeche}</td><td class="num">${e.zimmer}</td>
-              <td class="num">${fmtEUR(e.kaltmiete)}</td><td>${e.status || "–"}</td>
+            <tr style="cursor:pointer" onclick="editEinheit('${o.id}','${e.id}')" title="Klick zum Bearbeiten">
+              <td><strong>${e.name}</strong></td><td class="num">${e.flaeche}</td><td class="num">${e.zimmer}</td>
+              <td class="num"><strong>${fmtEUR(e.kaltmiete)}</strong></td><td>${e.status || "–"}</td>
               <td>${e.mieterName ? `${e.mieterName}${kautionBadge(e)}` : "–"}</td>
-              <td><button class="danger" onclick="deleteEinheit('${o.id}','${e.id}')">löschen</button></td>
+              <td><button class="danger" onclick="event.stopPropagation(); deleteEinheit('${o.id}','${e.id}')">🗑</button></td>
             </tr>`).join("")}
         </table>
         <form class="inline" onsubmit="addEinheit(event,'${o.id}')">
@@ -2348,6 +2444,65 @@ function deleteEinheit(objektId, einheitId) {
   if (!confirm("Einheit wirklich löschen?")) return;
   const o = getObjekt(objektId);
   o.einheiten = o.einheiten.filter(e => e.id !== einheitId);
+  saveData(); renderAll();
+}
+
+function editEinheit(objektId, einheitId) {
+  const o = getObjekt(objektId);
+  const e = o.einheiten.find(x => x.id === einheitId);
+  if (!e) return;
+
+  const html = `
+    <div style="position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; z-index:999; backdrop-filter:blur(4px)">
+      <div style="background:var(--bg-elevated); border:1px solid var(--card-border); border-radius:var(--radius-lg); padding:30px; max-width:420px; width:90%; box-shadow:var(--shadow-pop)">
+        <h3 style="margin:0 0 20px; font-size:18px">Einheit bearbeiten: <strong>${e.name}</strong></h3>
+        <form style="display:grid; gap:12px" onsubmit="event.preventDefault(); saveEinheitQuick('${objektId}','${einheitId}', event.target); closeEditModal();">
+          <div>
+            <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px">Kaltmiete (€)</label>
+            <input type="number" step="0.01" value="${e.kaltmiete}" required style="width:100%; padding:8px 12px; border:1px solid var(--card-border); border-radius:6px; background:var(--bg); color:var(--text); font-size:16px" data-field="kaltmiete">
+          </div>
+          <div>
+            <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px">Status</label>
+            <input type="text" value="${e.status || ''}" placeholder="z.B. neu vermietet, frei ab sofort" style="width:100%; padding:8px 12px; border:1px solid var(--card-border); border-radius:6px; background:var(--bg); color:var(--text); font-size:16px" data-field="status">
+          </div>
+          <div>
+            <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px">Mieter</label>
+            <input type="text" value="${e.mieterName || ''}" placeholder="Vor- und Nachname" style="width:100%; padding:8px 12px; border:1px solid var(--card-border); border-radius:6px; background:var(--bg); color:var(--text); font-size:16px" data-field="mieterName">
+          </div>
+          <div>
+            <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px">Notiz</label>
+            <textarea placeholder="z.B. Besonderheiten, Mietänderung ab..." style="width:100%; padding:8px 12px; border:1px solid var(--card-border); border-radius:6px; background:var(--bg); color:var(--text); font-size:16px; resize:vertical; min-height:60px; font-family:inherit" data-field="notiz">${e.notiz || ''}</textarea>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px">
+            <button type="button" onclick="closeEditModal()" style="padding:10px; border:1px solid var(--card-border); background:transparent; color:var(--text); border-radius:6px; cursor:pointer; font-weight:600">Abbrechen</button>
+            <button type="submit" style="padding:10px; background:var(--accent); color:#fff; border:none; border-radius:6px; cursor:pointer; font-weight:600">Speichern</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+
+  const container = document.createElement('div');
+  container.id = 'edit-modal-container';
+  container.innerHTML = html;
+  document.body.appendChild(container);
+}
+
+function closeEditModal() {
+  const modal = document.getElementById('edit-modal-container');
+  if (modal) modal.remove();
+}
+
+function saveEinheitQuick(objektId, einheitId, form) {
+  const o = getObjekt(objektId);
+  const e = o.einheiten.find(x => x.id === einheitId);
+  if (!e) return;
+
+  e.kaltmiete = Number(form.querySelector('[data-field="kaltmiete"]').value) || e.kaltmiete;
+  e.status = form.querySelector('[data-field="status"]').value || e.status;
+  e.mieterName = form.querySelector('[data-field="mieterName"]').value || e.mieterName;
+  e.notiz = form.querySelector('[data-field="notiz"]').value || "";
+
   saveData(); renderAll();
 }
 
@@ -2631,7 +2786,7 @@ function renderWertermittlung() {
       </div>
 
       <h3>💰 Marktwert — Herleitung</h3>
-      <table>
+      <table class="derivation-table">
         <tr><td>Bodenwert</td><td class="num">${o.grundstueck} m² × ${fmtEUR(o.bodenrichtwert)}/m²</td><td class="num">${fmtEUR(mw.bodenwert)}</td></tr>
         <tr><td>Jahresrohertrag (Soll-Miete × 12)</td><td></td><td class="num">${fmtEUR(mw.rohertrag)}</td></tr>
         <tr><td>− Bewirtschaftungskosten</td><td class="num">Verwaltung + Instandhaltung + Mietausfallwagnis</td><td class="num">− ${fmtEUR(mw.bewirtschaftung)}</td></tr>
@@ -2642,7 +2797,7 @@ function renderWertermittlung() {
       </table>
 
       <h3>🏦 Beleihungswert — Herleitung</h3>
-      <table>
+      <table class="derivation-table">
         <tr><td>Nachhaltige Miete</td><td class="num">${fmtPct(o.nachhaltigeMieteProzent)} der Marktmiete</td><td class="num">${fmtEUR(bw.nachhaltigeMiete)}</td></tr>
         <tr><td>− Bewirtschaftungspauschale</td><td class="num">${fmtPct(o.belwertBewirtschaftungProzent)}</td><td class="num">− ${fmtEUR(bw.belwertBewirtschaftung)}</td></tr>
         <tr class="subtotal"><td>= Nachhaltiger Reinertrag</td><td></td><td class="num">${fmtEUR(bw.nachhaltigerReinertrag)}</td></tr>
@@ -3661,7 +3816,55 @@ function renderAll() {
   renderSteuer();
   renderDaten();
   animateCountUp(document.getElementById("view-dashboard"));
+  wrapTablesForScroll();
 }
+
+// ============================================================
+// RESPONSIVE: Tabellen auf schmalen Bildschirmen (behoben 24.12.2026)
+// ============================================================
+// Grundproblem: Tabellen mit vielen Spalten (Fahrzeugbestand 10 Spalten,
+// Einheiten 7, Buchungen 7 ...) waren breiter als jedes Handydisplay.
+// Weil nichts das begrenzt hat, wurde dadurch die GESAMTE Seite breiter
+// als der Bildschirm -- mobile Browser reagieren darauf, indem sie die
+// komplette Seite verkleinern/zoomen, damit alles reinpasst. Das war der
+// eigentliche Grund, warum auf dem Handy plötzlich alles winzig aussah,
+// nicht nur die Tabellen selbst.
+//
+// Fix: Jede <table> bekommt automatisch einen eigenen Scroll-Container
+// (.table-scroll, siehe CSS). Nur die Tabelle scrollt bei Bedarf seitlich,
+// der Rest der Seite bleibt exakt auf Bildschirmbreite -- kein Auto-Zoom
+// mehr. Per MutationObserver statt manueller Aufrufe in jeder der 14+
+// render*()-Funktionen, damit es garantiert für jede Tabelle greift,
+// auch für künftig neu hinzugefügte.
+function wrapTablesForScroll() {
+  document.querySelectorAll("#app-shell table").forEach(t => {
+    let wrap = t.parentElement;
+    if (!wrap.classList.contains("table-scroll")) {
+      wrap = document.createElement("div");
+      wrap.className = "table-scroll";
+      t.parentNode.insertBefore(wrap, t);
+      wrap.appendChild(t);
+      wrap.addEventListener("scroll", () => updateScrollFade(wrap), { passive: true });
+    }
+    updateScrollFade(wrap);
+  });
+}
+
+// Blendet den rechten Verlaufs-Hinweis (".table-scroll::after") aus,
+// sobald entweder gar nichts zu scrollen ist oder das Ende erreicht ist --
+// sonst würde der Hinweis fälschlich "hier geht's weiter" suggerieren.
+function updateScrollFade(wrap) {
+  const hasOverflow = wrap.scrollWidth > wrap.clientWidth + 2;
+  wrap.classList.toggle("no-overflow", !hasOverflow);
+  const atEnd = wrap.scrollLeft + wrap.clientWidth >= wrap.scrollWidth - 2;
+  wrap.classList.toggle("at-end", atEnd);
+}
+
+const tableScrollObserver = new MutationObserver(() => wrapTablesForScroll());
+tableScrollObserver.observe(document.getElementById("app-shell"), { childList: true, subtree: true });
+window.addEventListener("resize", () => {
+  document.querySelectorAll("#app-shell .table-scroll").forEach(updateScrollFade);
+});
 
 // Seitentitel pro Ansicht -- da die Sidebar jetzt nur noch Icons zeigt
 // (wie im Referenzvideo), bestätigt die Überschrift oben nach jedem Klick
