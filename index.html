@@ -9,41 +9,51 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #ffffff;
-    --bg-elevated: #eeecef;
-    --sidebar: #ffffff;
-    --card: #ffffff;
-    --card-hover: #f7f7f7;
-    --card-border: #dddddd;
-    --card-border-soft: #ebebeb;
+    /* ---- Glassmorphism-Dark-Theme aus dem TikTok-Referenzvideo
+       ("Glassy Dashboard V24", @paulcodes4) -- durchgängig dunkler
+       Hintergrund mit schwebenden, durchscheinenden Glas-Karten
+       (background-blur) statt des bisherigen hellen Looks. Die
+       Markenakzentfarbe (Pink/Rot) bleibt bewusst erhalten statt dem
+       Orange aus dem Video; der lila/pink-Verlauf aus dem vorherigen
+       Redesign ("Dashboard V18") lebt als Ambient-Glow im Hintergrund
+       weiter, damit beide Referenzvideos zu einem stimmigen Look
+       verschmelzen statt sich zu widersprechen. ---- */
+    --bg: #0a0a10;
+    --bg-elevated: #17171f;
+    --sidebar: #0e0e15;
+    --card: rgba(255,255,255,.055);
+    --card-hover: rgba(255,255,255,.09);
+    --card-border: rgba(255,255,255,.16);
+    --card-border-soft: rgba(255,255,255,.09);
     --accent: #ff385c;
-    --accent-dim: #ffd9df;
-    --accent-strong: #d70466;
-    --accent-tint: rgba(255,56,92,.08);
-    --gold: #b8860b;
-    --text: #222222;
-    --muted: #717171;
-    --muted-dim: #b0b0b0;
-    --green: #16794d;
-    --green-tint: rgba(22,121,77,.08);
-    --red: #c13515;
-    --red-tint: rgba(193,53,21,.08);
-    --yellow: #e0a823;
+    --accent-dim: rgba(255,56,92,.24);
+    --accent-strong: #ff5277;
+    --accent-tint: rgba(255,56,92,.16);
+    --gold: #e0ac2e;
+    --text: #f5f4f8;
+    --muted: #9c9aa8;
+    --muted-dim: #67647a;
+    --green: #35d68e;
+    --green-tint: rgba(53,214,142,.15);
+    --red: #ff5c6c;
+    --red-tint: rgba(255,92,108,.15);
+    --yellow: #f0c550;
     --radius-lg: 22px;
     --radius-md: 14px;
     --radius-sm: 10px;
-    --shadow-card: 0 1px 2px rgba(0,0,0,.06), 0 6px 16px rgba(0,0,0,.05);
-    --shadow-pop: 0 1px 2px rgba(0,0,0,.08), 0 10px 24px rgba(0,0,0,.08);
-    /* ---- Dashboard-Look aus dem TikTok-Referenzvideo ("Dashboard V18") --
-       Farben per Pixel-Probe direkt aus den Video-Frames gemessen, damit es
-       wirklich 1:1 passt statt nur ähnlich zu sein:
+    --shadow-card: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 38px rgba(0,0,0,.45);
+    --shadow-pop: 0 1px 0 rgba(255,255,255,.07) inset, 0 24px 60px rgba(0,0,0,.55);
+    --glass-blur: 22px;
+    --lift-ease: cubic-bezier(.2,.8,.2,1);
+    /* ---- Sidebar/Hero-Verlauf aus dem vorherigen Redesign ("Dashboard
+       V18") -- unverändert übernommen, Farben per Pixel-Probe aus den
+       damaligen Video-Frames gemessen:
        - Sidebar-Schwarz:       #141215
-       - Seitenhintergrund:     #eeecef
        - Verlauf links (lila):  #c9bce7
        - Verlauf rechts (pink): #f1c8ef
        - aktiver Icon-Kreis:    #d9d0f2
        ---- */
-    --sidebar-dark: #141215;
+    --sidebar-dark: #0e0e15;
     --sidebar-dark-hover: rgba(255,255,255,.08);
     --sidebar-dark-active-circle: #d9d0f2;
     --sidebar-dark-icon: rgba(255,255,255,.62);
@@ -56,14 +66,48 @@
   body {
     margin: 0;
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg-elevated);
+    background: var(--bg);
     color: var(--text);
     -webkit-font-smoothing: antialiased;
     letter-spacing: -0.005em;
   }
   ::selection { background: rgba(255,56,92,.2); }
 
-  .app-shell { display: flex; min-height: 100vh; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.22); }
+
+  /* ---------- AMBIENT-HINTERGRUND ----------
+     Drei weiche, stark verblurrte Farbflecken hinter der ganzen App --
+     genau das, was die Glas-Karten per backdrop-filter "durchscheinen"
+     lassen. Ohne das hier wäre "Glassmorphism" nur dunkelgraue Kacheln
+     ohne erkennbaren Glas-Effekt. Feste Position (unabhängig vom Scroll),
+     ganz hinten im Stapel (z-index -1), reagiert nicht auf Maus/Touch. */
+  .bg-aura { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  .bg-aura .blob { position: absolute; border-radius: 50%; filter: blur(115px); }
+  .bg-aura .blob-1 {
+    width: 560px; height: 560px; top: -140px; left: -100px;
+    background: radial-gradient(circle, rgba(255,56,92,.55), transparent 70%);
+    animation: auraFloat1 23s ease-in-out infinite alternate;
+  }
+  .bg-aura .blob-2 {
+    width: 640px; height: 640px; bottom: -200px; right: -140px;
+    background: radial-gradient(circle, rgba(167,139,250,.5), transparent 70%);
+    animation: auraFloat2 27s ease-in-out infinite alternate;
+  }
+  .bg-aura .blob-3 {
+    width: 440px; height: 440px; top: 38%; left: 52%;
+    background: radial-gradient(circle, rgba(241,200,239,.4), transparent 70%);
+    animation: auraFloat1 19s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes auraFloat1 { from { transform: translate(0,0); } to { transform: translate(50px, 35px); } }
+  @keyframes auraFloat2 { from { transform: translate(0,0); } to { transform: translate(-40px, -45px); } }
+  @media (prefers-reduced-motion: reduce) {
+    .bg-aura .blob { animation: none; }
+  }
+
+  .app-shell { display: flex; min-height: 100vh; position: relative; z-index: 1; }
 
   /* ---------- SIDEBAR ---------- */
   /* 1:1 am "Dashboard V18"-Referenzvideo: schmale schwarze Stadion-Pille,
@@ -74,8 +118,8 @@
   .sidebar {
     width: 72px;
     flex-shrink: 0;
-    background: var(--sidebar-dark);
-    border-right: none;
+    background: rgba(14,14,21,.82);
+    border: 1px solid rgba(255,255,255,.07);
     border-radius: 999px;
     margin: 18px 0 18px 18px;
     padding: 20px 0;
@@ -85,7 +129,9 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    box-shadow: 0 14px 34px rgba(0,0,0,.2);
+    box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 20px 44px rgba(0,0,0,.5);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
   }
   .brand { display: flex; justify-content: center; padding: 2px 0 20px; }
   .brand .mark {
@@ -106,9 +152,10 @@
     position: relative;
     transition: color .15s ease, background .15s ease;
   }
-  nav.tabs button .ico { display: flex; width: 18px; height: 18px; }
+  nav.tabs button .ico { display: flex; width: 18px; height: 18px; transition: transform .18s var(--lift-ease); }
   nav.tabs button .ico svg, .sidebar-foot button .ico svg { width: 100%; height: 100%; }
   nav.tabs button:hover { color: #fff; background: var(--sidebar-dark-hover); }
+  nav.tabs button:hover .ico { transform: scale(1.15); }
   nav.tabs button.active {
     color: var(--sidebar-dark-icon-active);
     background: var(--sidebar-dark-active-circle);
@@ -136,8 +183,9 @@
     color: var(--sidebar-dark-icon); border-radius: 50%; position: relative;
     transition: color .15s ease, background .15s ease;
   }
-  .sidebar-foot button .ico { display: flex; width: 18px; height: 18px; }
+  .sidebar-foot button .ico { display: flex; width: 18px; height: 18px; transition: transform .18s var(--lift-ease); }
   .sidebar-foot button:hover { color: #fff; background: var(--sidebar-dark-hover); }
+  .sidebar-foot button:hover .ico { transform: scale(1.15); }
   .sidebar-foot button::after {
     content: attr(data-label);
     position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
@@ -166,6 +214,7 @@
   }
   .toggle-btn:not(:last-child) { border-right: 1px solid var(--card-border); }
   .toggle-btn.active { background: var(--accent); color: #fff; }
+  .toggle-btn:hover:not(.active) { background: var(--card-hover); color: var(--text); }
 
   .card {
     background: var(--card);
@@ -174,6 +223,15 @@
     box-shadow: var(--shadow-card);
     padding: 26px 28px;
     margin-bottom: 18px;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    transition: transform .28s var(--lift-ease), box-shadow .28s var(--lift-ease), border-color .2s ease, background .2s ease;
+  }
+  .card:hover {
+    transform: translateY(-5px);
+    border-color: var(--card-border);
+    background: var(--card-hover);
+    box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 26px 52px rgba(0,0,0,.55);
   }
   .card h2 { font-size: 16px; margin: 0 0 18px; color: var(--text); font-weight: 700; display:flex; align-items:center; gap:10px; letter-spacing: 0; }
   .card h3 { font-size: 12px; margin: 22px 0 13px; color: var(--muted); font-weight: 700; letter-spacing: .02em; }
@@ -186,7 +244,8 @@
     background: var(--bg-elevated);
     border: 1px solid var(--card-border-soft);
   }
-  .listing-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .listing-hero img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .45s var(--lift-ease); }
+  .listing-hero:hover img { transform: scale(1.06); }
   .listing-hero .overlay {
     position: absolute; inset: 0;
     background: linear-gradient(0deg, rgba(0,0,0,.65) 0%, rgba(0,0,0,.05) 48%, transparent 72%);
@@ -201,14 +260,18 @@
     position: absolute; right: 18px; bottom: 18px; width: 38px; height: 38px; border-radius: 50%;
     background: var(--accent); display: flex; align-items: center; justify-content: center;
     color: #fff; font-size: 15px; font-weight: 700; box-shadow: var(--shadow-pop);
+    transition: transform .2s var(--lift-ease);
   }
+  .listing-hero:hover .view-btn { transform: scale(1.1); }
 
   .objekt-head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
   .objekt-thumb {
     width: 48px; height: 48px; border-radius: var(--radius-sm); object-fit: cover;
     border: 1px solid var(--card-border-soft); flex-shrink: 0;
     background: var(--bg);
+    transition: transform .2s var(--lift-ease);
   }
+  .objekt-head:hover .objekt-thumb { transform: scale(1.08); }
   .objekt-thumb.placeholder {
     display:flex; align-items:center; justify-content:center; font-size:18px; color: var(--muted-dim);
     background: var(--bg-elevated);
@@ -230,9 +293,16 @@
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-card);
     padding: 18px 19px;
-    transition: box-shadow .15s ease, border-color .15s ease;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    transition: transform .25s var(--lift-ease), box-shadow .25s var(--lift-ease), border-color .15s ease, background .15s ease;
   }
-  .kpi:hover { border-color: var(--card-border); }
+  .kpi:hover {
+    transform: translateY(-4px);
+    border-color: var(--card-border);
+    background: var(--card-hover);
+    box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 18px 34px rgba(0,0,0,.5);
+  }
   .kpi .label { font-size: 11.5px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
   /* Icon-Badge vor dem Label -- wie bei den Stat-Kacheln im Referenzvideo
      (kleines farbiges Quadrat mit Symbol, Label daneben). Bisher nur auf
@@ -249,7 +319,7 @@
   }
   .kpi-icon.green { background: var(--green-tint); color: var(--green); }
   .kpi-icon.red { background: var(--red-tint); color: var(--red); }
-  .kpi-icon.purple { background: rgba(139,92,246,.14); color: #6d28d9; }
+  .kpi-icon.purple { background: rgba(167,139,250,.2); color: #c4b5fd; }
   .kpi-icon.gray { background: var(--bg-elevated); color: var(--muted); }
   .kpi-icon.onhero { background: rgba(0,0,0,.08); color: var(--hero-text); }
   .kpi .value { font-size: 23px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--text); }
@@ -259,10 +329,74 @@
   /* Die wichtigste Kennzahl bekommt den lila-pinken Verlauf aus dem
      Referenzvideo statt des alten rosa Tints -- hebt sie als "Blickfang"-
      Kachel ab, genau wie die farbigen Stat-Kacheln im Video. */
-  .kpi.hero { background: var(--grad-hero); border-color: transparent; }
-  .kpi.hero:hover { border-color: transparent; }
+  .kpi.hero { background: var(--grad-hero); border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .kpi.hero:hover { border-color: transparent; background: var(--grad-hero); box-shadow: 0 20px 40px rgba(0,0,0,.4); }
   .kpi.hero .label { color: rgba(0,0,0,.55); }
   .kpi.hero .sub-note { color: rgba(0,0,0,.45); }
+  /* Fix: ohne grün/rot-Einfärbung fiel der Zahlenwert sonst auf den
+     allgemeinen (jetzt hellen) --text-Wert zurück -- auf dem hellen
+     Verlaufshintergrund der Hero-Kachel praktisch unlesbar. Grün/Rot
+     bleiben bewusst unangetastet (eigene, bereits kontraststarke Farben). */
+  .kpi.hero .value:not(.green):not(.red) { color: var(--hero-text); }
+
+  /* ---------- Stat-Karten mit eingebettetem Mini-Chart ----------
+     1:1-Struktur aus TikTok-Referenzvideo "Admin Dashboard V45"
+     (@settigation, 24.12.2026): 3 farbige Karten mit eingebettetem
+     Flächendiagramm/Kategorie-Liste/Mini-Balken statt reiner Zahl, dazu
+     ein zweiter Zeilen-Verbund aus Liste + Donut + Balkenkarte. Eigene
+     Daten/Farbpalette statt der Video-Originalfarben (Marke bleibt
+     Pink/Rot/Grün wie im restlichen Dashboard), Layout, Hover-Lift
+     (translateY(-5px), identisch zu .card:hover) und die bereits
+     bestehende Hochzähl-Animation (animateCountUp, wirkt automatisch auf
+     jedes .value-Element) 1:1 übernommen. */
+  .stat-chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .stat-chart-card {
+    position: relative;
+    border-radius: var(--radius-md);
+    padding: 20px 22px;
+    box-shadow: var(--shadow-card);
+    transition: transform .28s var(--lift-ease), box-shadow .28s var(--lift-ease);
+  }
+  .stat-chart-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,.4); }
+  .stat-chart-card .label { font-size: 12.5px; font-weight: 700; letter-spacing: .01em; opacity: .85; margin-bottom: 8px; }
+  .stat-chart-card .value { font-size: 25px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; margin-bottom: 1px; }
+  .stat-chart-card .sub-note { font-size: 11px; opacity: .75; margin-bottom: 10px; }
+  .stat-chart-card.magenta { background: linear-gradient(135deg, #ff4d7e 0%, #9c1257 100%); color: #fff; }
+  .stat-chart-card.skyblue { background: linear-gradient(135deg, #eef3ff 0%, #d2e0ff 100%); color: #182544; }
+  .stat-chart-card.skyblue .label, .stat-chart-card.skyblue .sub-note { color: #4a5a85; opacity: 1; }
+  .stat-chart-card.deepgreen { background: linear-gradient(135deg, #123c2e 0%, #1c5a42 100%); color: #fff; }
+  .stat-chart-card .spark-area { display: block; margin-top: 2px; }
+  .breakdown-row { display: flex; align-items: center; gap: 9px; padding: 5px 0; font-size: 12.5px; }
+  .breakdown-row .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .breakdown-row .lbl { flex: 0 0 auto; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .breakdown-row .bar-track { flex: 1; height: 5px; border-radius: 3px; background: rgba(24,37,68,.12); overflow: hidden; }
+  .breakdown-row .bar-fill { display: block; height: 100%; border-radius: 3px; }
+  .breakdown-row .amt { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* Balken und Beschriftung bewusst in zwei getrennten Flex-Zeilen statt
+     einer gemeinsamen Spalte: Sonst zwingt die explizite Pixel-Höhe eines
+     hohen Balkens seinen Flex-Eltern-Container (der sich eigentlich für
+     das Label verkleinern sollte) zum Überlaufen, und das Label wird vom
+     eigenen Balken verdeckt/verdrängt (bei allen Werten nahe dem Maximum
+     beobachtet). Getrennte Zeilen umgehen den Höhen-Konflikt komplett. */
+  .bar-chip-row { display: flex; align-items: flex-end; gap: 7px; height: 52px; margin-top: 4px; }
+  .bar-chip-col { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+  .bar-chip { width: 100%; border-radius: 5px 5px 2px 2px; min-height: 4px; transition: height .5s var(--lift-ease); }
+  .bar-chip-labels { display: flex; gap: 7px; margin-top: 5px; }
+  .bar-chip-labels .bar-chip-label { flex: 1; font-size: 9.5px; opacity: .7; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .grid-row2 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px; align-items: stretch; }
+  .grid-row2 > .card { margin-bottom: 0; }
+  @media (max-width: 980px) { .grid-row2 { grid-template-columns: 1fr; } }
+  .donut-card-body { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .donut-legend { display: flex; flex-direction: column; gap: 9px; flex: 1; min-width: 120px; }
+  .donut-legend .row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+  .donut-legend .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .donut-legend .amt { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
 
   /* ---------- Begrüßungs-Karte (Dashboard) ----------
      1:1 am Video: Verlauf horizontal lila -> pink, fette dunkle
@@ -281,7 +415,10 @@
     justify-content: space-between;
     gap: 24px;
     min-height: 108px;
+    box-shadow: 0 16px 38px rgba(0,0,0,.4);
+    transition: transform .28s var(--lift-ease), box-shadow .28s var(--lift-ease);
   }
+  .hero-banner:hover { transform: translateY(-5px); box-shadow: 0 26px 52px rgba(0,0,0,.48); }
   .hero-banner .hero-text { position: relative; z-index: 2; }
   .hero-banner .hero-title {
     font-size: 21px; font-weight: 700; color: var(--hero-text); font-family: "Inter", sans-serif;
@@ -338,7 +475,7 @@
   .field { display: flex; flex-direction: column; gap: 7px; }
   .field label { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
   .field input, .field select, .field textarea {
-    background: var(--card);
+    background: var(--bg-elevated);
     border: 1px solid var(--card-border);
     color: var(--text);
     padding: 10px 12px;
@@ -367,10 +504,10 @@
     font-size: 13.5px;
     font-family: inherit;
     letter-spacing: 0;
-    transition: background .15s ease, border-color .15s ease;
+    transition: background .15s ease, border-color .15s ease, transform .2s var(--lift-ease), box-shadow .2s ease;
   }
-  button.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
-  button.primary:active { opacity: .85; }
+  button.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); transform: translateY(-2px); box-shadow: 0 10px 22px rgba(255,56,92,.35); }
+  button.primary:active { opacity: .85; transform: translateY(0); }
   button.ghost {
     background: var(--card);
     border: 1px solid var(--card-border);
@@ -382,9 +519,11 @@
     font-family: inherit;
     font-weight: 600;
     letter-spacing: 0;
-    transition: border-color .15s ease, background .15s ease;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    transition: border-color .15s ease, background .15s ease, transform .2s var(--lift-ease), box-shadow .2s ease;
   }
-  button.ghost:hover { border-color: var(--text); background: var(--card-hover); }
+  button.ghost:hover { border-color: var(--text); background: var(--card-hover); transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0,0,0,.4); }
   button.danger {
     background: transparent;
     border: 1px solid var(--card-border);
@@ -396,9 +535,9 @@
     font-family: inherit;
     font-weight: 600;
     letter-spacing: 0;
-    transition: background .15s ease, border-color .15s ease;
+    transition: background .15s ease, border-color .15s ease, transform .2s var(--lift-ease);
   }
-  button.danger:hover { background: var(--red-tint); border-color: var(--red-tint); }
+  button.danger:hover { background: var(--red-tint); border-color: var(--red-tint); transform: translateY(-2px); }
 
   /* Eigenes Eingabe-Fenster statt window.prompt()/confirm() -- native
      Browser-Dialoge werden von Chrome/Edge nach ein paar Dialogen auf
@@ -447,13 +586,14 @@
     transition: width .5s ease;
   }
 
-  .fin-top { display: flex; gap: 0; align-items: stretch; flex-wrap: wrap; margin-bottom: 6px; border: 1px solid var(--card-border-soft); border-radius: var(--radius-md); overflow: hidden; background: var(--card); box-shadow: var(--shadow-card); }
+  .fin-top { display: flex; gap: 0; align-items: stretch; flex-wrap: wrap; margin-bottom: 6px; border: 1px solid var(--card-border-soft); border-radius: var(--radius-md); overflow: hidden; background: var(--card); box-shadow: var(--shadow-card); backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur)); }
   .ring-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; flex-shrink: 0; padding: 20px 28px; border-right: 1px solid var(--card-border-soft); }
   .ring-wrap .ring-label { font-size: 11.5px; color: var(--muted); font-weight: 600; text-align: center; max-width: 120px; letter-spacing: 0; }
   .ring-pct { font-size: 18px; font-weight: 800; fill: var(--text); }
   .fin-top .grid-kpi { border: none; flex: 1; gap: 0; margin-bottom: 0; }
-  .fin-top .kpi { border: none; border-radius: 0; box-shadow: none; border-left: 1px solid var(--card-border-soft); }
+  .fin-top .kpi { border: none; border-radius: 0; box-shadow: none; border-left: 1px solid var(--card-border-soft); backdrop-filter: none; -webkit-backdrop-filter: none; transition: background .15s ease; }
   .fin-top .kpi:first-child { border-left: none; }
+  .fin-top .kpi:hover { transform: none; background: var(--card-hover); box-shadow: none; }
 
   details.edit-box { margin-top: 16px; }
   details.edit-box summary {
@@ -484,8 +624,17 @@
   .value-split {
     display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 22px;
   }
-  .value-split .half { background: var(--card); padding: 26px 28px; border: 1px solid var(--card-border-soft); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
-  .value-split .half.belw { background: #fff8f6; }
+  .value-split .half {
+    background: var(--card); padding: 26px 28px; border: 1px solid var(--card-border-soft);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-card);
+    backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
+    transition: transform .25s var(--lift-ease), box-shadow .25s var(--lift-ease), border-color .15s ease;
+  }
+  .value-split .half:hover {
+    transform: translateY(-5px); border-color: var(--card-border);
+    box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 20px 40px rgba(0,0,0,.5);
+  }
+  .value-split .half.belw { background: rgba(255,56,92,.08); }
   .value-split .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--muted); margin-bottom: 10px; }
   .value-split .big { font-size: 36px; letter-spacing: -.01em; line-height: 1.05; }
   .value-split .half.markt .big { color: var(--gold, #b8860b); }
@@ -505,12 +654,13 @@
   }
   #login-screen {
     position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-    background: var(--bg-elevated); z-index: 100;
+    background: transparent; z-index: 100;
   }
   .login-card {
     width: 100%; max-width: 340px; padding: 36px 32px;
     background: var(--card); border: 1px solid var(--card-border-soft); border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
+    backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
     text-align: center;
   }
   .login-mark { display: flex; justify-content: center; margin-bottom: 14px; }
@@ -536,6 +686,12 @@
 </style>
 </head>
 <body>
+
+<div class="bg-aura" aria-hidden="true">
+  <span class="blob blob-1"></span>
+  <span class="blob blob-2"></span>
+  <span class="blob blob-3"></span>
+</div>
 
 <div id="login-screen">
   <div class="login-card">
@@ -885,6 +1041,9 @@ function normalizeData(parsed) {
   parsed.fahrzeuge.forEach(f => { if (!f.id) f.id = uid(); });
   if (parsed.cashflowPosten === undefined) parsed.cashflowPosten = [];
   parsed.cashflowPosten.forEach(p => { if (!p.id) p.id = uid(); });
+  if (parsed.einstellungen === undefined) parsed.einstellungen = {};
+  if (parsed.einstellungen.zvEOhneVermietung === undefined) parsed.einstellungen.zvEOhneVermietung = null;
+  if (parsed.einstellungen.veranlagungsart === undefined) parsed.einstellungen.veranlagungsart = "einzel";
   return parsed;
 }
 
@@ -1667,7 +1826,7 @@ function renderRing(percent, labelHtml) {
   return `
     <div class="ring-wrap">
       <svg width="110" height="110" viewBox="0 0 110 110">
-        <circle cx="55" cy="55" r="${r}" fill="none" stroke="#ebebeb" stroke-width="8"></circle>
+        <circle cx="55" cy="55" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="8"></circle>
         <circle cx="55" cy="55" r="${r}" fill="none" stroke="url(#ringGrad)" stroke-width="8"
           stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"
           transform="rotate(-90 55 55)" style="transition: stroke-dashoffset .5s ease"></circle>
@@ -1681,6 +1840,59 @@ function renderRing(percent, labelHtml) {
       </svg>
       <div class="ring-label">${labelHtml}</div>
     </div>`;
+}
+
+// ---------- Mini-Chart-Helfer (1:1-Vorgabe aus Referenzvideo "Admin
+// Dashboard V45": Flächendiagramm in Stat-Karte, Kategorie-Balkenliste,
+// Mini-Balken je Objekt, zweifarbiger Donut) ----------
+function renderSparklineArea(values, opts = {}) {
+  const w = opts.width || 220, h = opts.height || 46;
+  const stroke = opts.stroke || "#fff";
+  const fill = opts.fill || "rgba(255,255,255,.28)";
+  if (!values.length) return "";
+  const max = Math.max(...values, 1), min = Math.min(...values, 0);
+  const range = (max - min) || 1;
+  const stepX = values.length > 1 ? w / (values.length - 1) : 0;
+  const pts = values.map((v, i) => [i * stepX, h - ((v - min) / range) * (h - 6) - 3]);
+  const line = pts.map(p => p.map(n => n.toFixed(1)).join(",")).join(" ");
+  const area = `0,${h} ${line} ${w},${h}`;
+  return `<svg class="spark-area" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <polygon points="${area}" fill="${fill}"></polygon>
+    <polyline points="${line}" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></polyline>
+  </svg>`;
+}
+
+function renderBarChips(items) {
+  const max = Math.max(...items.map(i => i.value), 1);
+  const bars = items.map(i => `
+    <div class="bar-chip-col"><div class="bar-chip" style="height:${Math.max(6, (i.value / max) * 52)}px; background:${i.color}"></div></div>`).join("");
+  const labels = items.map(i => `<div class="bar-chip-label">${i.label}</div>`).join("");
+  return `<div class="bar-chip-row">${bars}</div><div class="bar-chip-labels">${labels}</div>`;
+}
+
+function renderBreakdownRows(items) {
+  const max = Math.max(...items.map(i => i.value), 1);
+  return items.map(i => `
+    <div class="breakdown-row">
+      <span class="dot" style="background:${i.color}"></span>
+      <span class="lbl" title="${i.label}">${i.label}</span>
+      <span class="bar-track"><span class="bar-fill" style="width:${Math.max(4, (i.value / max) * 100)}%; background:${i.color}"></span></span>
+      <span class="amt">${fmtEUR(i.value)}</span>
+    </div>`).join("");
+}
+
+function renderTwoSegmentDonut(a, b) {
+  const total = (a.value + b.value) || 1;
+  const r = 42, c = 2 * Math.PI * r;
+  const aLen = c * (a.value / total);
+  return `<svg width="104" height="104" viewBox="0 0 110 110">
+      <circle cx="55" cy="55" r="${r}" fill="none" stroke="${b.color}" stroke-width="14"></circle>
+      <circle cx="55" cy="55" r="${r}" fill="none" stroke="${a.color}" stroke-width="14"
+        stroke-dasharray="${aLen.toFixed(2)} ${(c - aLen).toFixed(2)}" stroke-linecap="round"
+        transform="rotate(-90 55 55)" style="transition: stroke-dasharray .6s ease"></circle>
+      <text x="55" y="51" text-anchor="middle" class="ring-pct" style="font-size:12.5px">${fmtEUR(total)}</text>
+      <text x="55" y="67" text-anchor="middle" style="font-size:9px; fill:var(--muted)">Kosten gesamt</text>
+    </svg>`;
 }
 
 // ============================================================
@@ -1733,6 +1945,42 @@ function renderDashboard() {
       </div>`;
   }
 
+  // ---- Zusatz-Serien für die 3 Stat-Chart-Karten + Donut/Balken-Karte
+  // (1:1-Struktur aus TikTok-Video "Admin Dashboard V45", 24.12.2026:
+  // Sales-Karte mit Flächendiagramm, Pipeline-Karte mit Kategorie-Balken,
+  // Team-Karte mit Mini-Balken je Einheit; zweite Zeile mit Liste + Donut
+  // + Balkenkarte). Reine Darstellung, keine neuen Datenfelder. ----
+  const monateLabels = [], monateEinnahmen = [], monateKosten = [];
+  {
+    const heute = new Date();
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(heute.getFullYear(), heute.getMonth() - i, 1);
+      const ym = d.toISOString().slice(0, 7);
+      monateLabels.push(d.toLocaleDateString("de-DE", { month: "short" }));
+      monateEinnahmen.push(DATA.mieteinnahmen.filter(m => (m.datum || "").startsWith(ym)).reduce((s, m) => s + Number(m.betrag), 0));
+      monateKosten.push(DATA.kosten.filter(k => (k.datum || "").startsWith(ym)).reduce((s, k) => s + Number(k.betrag), 0));
+    }
+  }
+
+  const kostenNachKategorie = {};
+  for (const k of DATA.kosten) kostenNachKategorie[k.kategorie] = (kostenNachKategorie[k.kategorie] || 0) + Number(k.betrag);
+  const katFarben = ["#2451ff", "#6c8cff", "#9fb4ff", "#c7d4ff", "#e2e9ff"];
+  const topKategorien = Object.entries(kostenNachKategorie)
+    .sort((a, b) => b[1] - a[1]).slice(0, 5)
+    .map(([label, value], i) => ({ label, value, color: katFarben[i] || "#c7d4ff" }));
+
+  const vermoegenProObjekt = DATA.objekte.map(o => {
+    const einnahmenO = DATA.mieteinnahmen.filter(m => m.objektId === o.id).reduce((s, m) => s + Number(m.betrag), 0);
+    const kostenSelbstO = DATA.kosten.filter(k => k.objektId === o.id && !k.umlagefaehig).reduce((s, k) => s + Number(k.betrag), 0);
+    const fkO = finanzKennzahlen(o);
+    const vO = (fkO ? fkO.getilgtGesamt : 0) + (einnahmenO - kostenSelbstO);
+    return { label: (o.adresse || "Objekt").split(",")[0], raw: vO, value: Math.abs(vO) };
+  });
+  // Negative Werte (z. B. frisch gekauftes Objekt, noch kein Mietüberschuss)
+  // bewusst nicht auf 0 klemmen, sonst verschwindet der Balken und täuscht
+  // "neutral" vor -- stattdessen Höhe nach Betrag, Farbe nach Vorzeichen.
+  const vermoegenBars = vermoegenProObjekt.map(v => ({ ...v, color: v.raw < 0 ? "var(--red)" : "#ffb199" }));
+
   html = `
     <div class="hero-banner">
       <div class="hero-bloom"></div>
@@ -1742,15 +1990,47 @@ function renderDashboard() {
       </div>
       <button class="hero-btn" onclick="goToView('objekte')"><span class="plus">+</span> Neues Objekt</button>
     </div>
-    ${faelligkeitenWidget()}
     <div class="grid-kpi">
-      <div class="kpi"><div class="kpi-row"><span class="kpi-icon green">€</span><div class="label">Gesamt-Mieteinnahmen (erfasst)</div></div><div class="value green">${fmtEUR(gesamtEinnahmen)}</div></div>
-      <div class="kpi hero"><div class="kpi-row"><span class="kpi-icon onhero">↗</span><div class="label">Überschuss vor Steuern gesamt €/Monat</div></div><div class="value ${gesamtUeberschussVorSteuern >= 0 ? 'green' : 'red'}">${fmtEUR(gesamtUeberschussVorSteuern)}</div></div>
-      <div class="kpi"><div class="kpi-row"><span class="kpi-icon gray">⟲</span><div class="label">Gesamt-Kosten umlagefähig</div></div><div class="value">${fmtEUR(gesamtKostenUmlage)}</div></div>
-      <div class="kpi"><div class="kpi-row"><span class="kpi-icon red">↓</span><div class="label">Gesamt-Kosten eigene Last</div></div><div class="value red">${fmtEUR(gesamtKostenSelbst)}</div></div>
-      <div class="kpi"><div class="kpi-row"><span class="kpi-icon purple">↑</span><div class="label">Vermögensaufbau gesamt</div></div><div class="value ${gesamtVermoegen >= 0 ? 'green' : 'red'}">${fmtEUR(gesamtVermoegen)}</div></div>
+      <div class="kpi hero"><div class="kpi-row"><span class="kpi-icon onhero">↗</span><div class="label">Überschuss vor Steuern gesamt €/Monat</div></div><div class="value ${gesamtUeberschussVorSteuern >= 0 ? 'green' : 'red'}">${fmtEUR(gesamtUeberschussVorSteuern)}</div><div class="sub-note">Soll-Kaltmiete abzüglich aller Kreditraten (Zins + Tilgung)</div></div>
     </div>
-    <div class="note" style="margin:-8px 0 20px">„Überschuss vor Steuern" = Soll-Kaltmiete abzüglich der kompletten monatlichen Kreditrate (Zins- und Tilgungsanteil) — das ist, was von der Miete tatsächlich monatlich bei dir ankommt, bevor Einkommensteuer auf die Mieteinnahmen anfällt. Einmalige/nicht wiederkehrende Kosten (Notar, Makler etc.) sind hier bewusst nicht mit eingerechnet, da sie keine laufenden Monatskosten sind.</div>
+    <div class="stat-chart-grid">
+      <div class="stat-chart-card magenta">
+        <div class="label">Gesamt-Mieteinnahmen (erfasst)</div>
+        <div class="value">${fmtEUR(gesamtEinnahmen)}</div>
+        <div class="sub-note">letzte 6 Monate</div>
+        ${renderSparklineArea(monateEinnahmen)}
+      </div>
+      <div class="stat-chart-card skyblue">
+        <div class="label">Kosten nach Kategorie</div>
+        <div class="value">${fmtEUR(gesamtKostenUmlage + gesamtKostenSelbst)}</div>
+        <div class="sub-note">Top ${topKategorien.length} von ${Object.keys(kostenNachKategorie).length} Kategorien</div>
+        ${renderBreakdownRows(topKategorien)}
+      </div>
+      <div class="stat-chart-card deepgreen">
+        <div class="label">Vermögensaufbau je Objekt</div>
+        <div class="value">${fmtEUR(gesamtVermoegen)}</div>
+        <div class="sub-note">Tilgung + Mietüberschuss, gesamt</div>
+        ${renderBarChips(vermoegenBars)}
+      </div>
+    </div>
+    <div class="grid-row2">
+      ${faelligkeitenWidget()}
+      <div class="card">
+        <h2>🥧 Kosten-Aufteilung</h2>
+        <div class="donut-card-body">
+          ${renderTwoSegmentDonut({ value: gesamtKostenSelbst, color: "var(--accent)" }, { value: gesamtKostenUmlage, color: "#6c8cff" })}
+          <div class="donut-legend">
+            <div class="row"><span class="dot" style="background:var(--accent)"></span> Eigene Last <span class="amt">${fmtEUR(gesamtKostenSelbst)}</span></div>
+            <div class="row"><span class="dot" style="background:#6c8cff"></span> Umlagefähig <span class="amt">${fmtEUR(gesamtKostenUmlage)}</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>📊 Kosten pro Monat</h2>
+        ${renderBarChips(monateKosten.map((v, i) => ({ label: monateLabels[i], value: v, color: "var(--accent)" })))}
+      </div>
+    </div>
+    <div class="note" style="margin:4px 0 20px">„Überschuss vor Steuern" = Soll-Kaltmiete abzüglich der kompletten monatlichen Kreditrate (Zins- und Tilgungsanteil) — das ist, was von der Miete tatsächlich monatlich bei dir ankommt, bevor Einkommensteuer auf die Mieteinnahmen anfällt. Einmalige/nicht wiederkehrende Kosten (Notar, Makler etc.) sind hier bewusst nicht mit eingerechnet, da sie keine laufenden Monatskosten sind.</div>
   ` + html;
 
   el.innerHTML = html;
@@ -3332,6 +3612,42 @@ function renderFahrzeugbewertung() {
 // ============================================================
 // NAVIGATION & INIT
 // ============================================================
+// ---------- Kennzahlen-Hochzähl-Animation ----------
+// Genau das Detail aus dem Referenzvideo ("Glassy Dashboard V24"): Zahlen
+// zählen beim Erscheinen von 0 auf den echten Wert hoch, statt einfach
+// dazustehen. Rein kosmetisch -- liest/schreibt nie DATA, animiert nur den
+// angezeigten Text für ~700ms und stellt am Ende exakt den ursprünglichen,
+// korrekt gerundeten String wieder her (keine Rundungsfehler sichtbar).
+function animateCountUp(container) {
+  if (!container) return;
+  container.querySelectorAll(".value, .big").forEach(node => {
+    const raw = node.textContent.trim();
+    if (!raw || raw === "–") return;
+    const isCurrency = raw.includes("€");
+    const isPercent = raw.includes("%");
+    const normalized = raw.replace(/[^\d,.\-]/g, "").replace(/\./g, "").replace(",", ".");
+    const target = parseFloat(normalized);
+    if (!isFinite(target)) return;
+    const duration = 700;
+    const start = performance.now();
+    function frame(now) {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const current = target * eased;
+      if (isCurrency) {
+        node.textContent = current.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+      } else if (isPercent) {
+        node.textContent = current.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " %";
+      } else {
+        node.textContent = Math.round(current).toLocaleString("de-DE");
+      }
+      if (t < 1) requestAnimationFrame(frame);
+      else node.textContent = raw;
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
 function renderAll() {
   renderDashboard();
   renderObjekte();
@@ -3344,6 +3660,7 @@ function renderAll() {
   renderFahrzeugbewertung();
   renderSteuer();
   renderDaten();
+  animateCountUp(document.getElementById("view-dashboard"));
 }
 
 // Seitentitel pro Ansicht -- da die Sidebar jetzt nur noch Icons zeigt
@@ -3375,7 +3692,9 @@ document.querySelectorAll("nav.tabs button").forEach(btn => {
     document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
     btn.classList.add("active");
-    document.getElementById("view-" + btn.dataset.view).classList.add("active");
+    const activeView = document.getElementById("view-" + btn.dataset.view);
+    activeView.classList.add("active");
+    animateCountUp(activeView);
     const t = VIEW_TITLES[btn.dataset.view];
     if (t) {
       document.getElementById("page-title").textContent = t[0];
