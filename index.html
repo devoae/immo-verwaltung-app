@@ -132,6 +132,19 @@
     box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 20px 44px rgba(0,0,0,.5);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
+    transition: width .32s var(--lift-ease), border-radius .32s var(--lift-ease);
+    z-index: 12;
+  }
+  /* Hover-Ausklappen (26.12.2026, TikTok-Referenz "Admin Dashboard V45"):
+     im Ruhezustand bleibt die Pille exakt wie bisher (nur Icons). Sobald
+     die Maus über die Sidebar geht, wird sie breiter und jeder Button
+     zeigt zusätzlich sein Text-Label; verlässt die Maus die Sidebar,
+     klappt sie sofort wieder auf reine Icons zurück. Look/Farben bleiben
+     das bestehende D&O-Brothers-Glas-Theme -- übernommen wird nur die
+     Interaktion aus dem Video, nicht dessen bunte CRM-Optik. */
+  .sidebar:hover {
+    width: 270px;
+    border-radius: 28px;
   }
   .brand { display: flex; justify-content: center; padding: 2px 0 20px; }
   .brand .mark {
@@ -141,18 +154,26 @@
   .brand .mark svg { display: block; }
   .brand .name { display: none; } /* Wortmarke steht nur noch auf der Login-Seite, nicht mehr in der schmalen Pille */
 
-  nav.tabs { display: flex; flex-direction: column; gap: 6px; align-items: center; margin-top: 4px; }
+  nav.tabs { display: flex; flex-direction: column; gap: 6px; align-items: center; margin-top: 4px; width: 100%; }
   nav.tabs button {
-    display: flex; align-items: center; justify-content: center;
-    width: 42px; height: 42px;
+    display: flex; align-items: center; justify-content: flex-start;
+    width: 42px; height: 42px; padding-left: 12px;
     background: none; border: none;
     color: var(--sidebar-dark-icon);
-    border-radius: 50%;
+    border-radius: 21px;
     cursor: pointer;
     position: relative;
-    transition: color .15s ease, background .15s ease;
+    overflow: hidden;
+    transition: color .15s ease, background .15s ease, width .26s var(--lift-ease);
   }
-  nav.tabs button .ico { display: flex; width: 18px; height: 18px; transition: transform .18s var(--lift-ease); }
+  /* Beim Aufklappen wird aus dem runden Icon-Button eine volle Zeile --
+     der Icon-Platz bleibt dank padding-left:12px an derselben Stelle
+     stehen (42px Button, 18px Icon, 12px links -> 12px rechts, exakt
+     mittig -- 21px Radius ist bei 42px Höhe ohnehin ein voller Kreis,
+     bei voller Breite wird daraus eine Pillen-Zeile). */
+  .sidebar:hover nav.tabs button,
+  .sidebar:hover .sidebar-foot button { width: calc(100% - 24px); }
+  nav.tabs button .ico { display: flex; width: 18px; height: 18px; flex-shrink: 0; transition: transform .18s var(--lift-ease); }
   nav.tabs button .ico svg, .sidebar-foot button .ico svg { width: 100%; height: 100%; }
   nav.tabs button:hover { color: #fff; background: var(--sidebar-dark-hover); }
   nav.tabs button:hover .ico { transform: scale(1.15); }
@@ -160,9 +181,23 @@
     color: var(--sidebar-dark-icon-active);
     background: var(--sidebar-dark-active-circle);
   }
-  /* Tooltip beim Hover/Fokus -- genau das Verhalten aus dem Video (dort
-     poppt z.B. "Profile" oder "Cloud" neben dem Icon auf, sobald man
-     draufgeht). Ersetzt die weggefallenen Text-Labels. */
+  /* Text-Label, das nur beim Sidebar-Hover sichtbar wird (siehe
+     .sidebar:hover weiter oben). Im Ruhezustand unsichtbar/ohne Breite,
+     damit Icons optisch exakt wie bisher aussehen. */
+  nav.tabs button .label, .sidebar-foot button .label {
+    max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap;
+    font-size: 13px; font-weight: 600; letter-spacing: 0; margin-left: 0;
+    transition: max-width .24s var(--lift-ease), opacity .18s ease, margin-left .24s var(--lift-ease);
+  }
+  .sidebar:hover nav.tabs button .label,
+  .sidebar:hover .sidebar-foot button .label {
+    max-width: 190px; opacity: 1; margin-left: 10px;
+  }
+  /* Tooltip beim Hover/Fokus -- Fallback für den eingeklappten Zustand
+     (dort poppt z.B. "Objekte" neben dem Icon auf). Sobald die Sidebar
+     selbst aufgeklappt ist, steht der Text schon inline da -- der
+     Tooltip wird dann unterdrückt, damit er sich nicht mit dem Label
+     überlagert. */
   nav.tabs button::after {
     content: attr(data-label);
     position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
@@ -173,17 +208,19 @@
     z-index: 20;
   }
   nav.tabs button:hover::after, nav.tabs button:focus-visible::after { opacity: 1; }
+  .sidebar:hover nav.tabs button::after,
+  .sidebar:hover .sidebar-foot button::after { opacity: 0 !important; }
   /* Abmelden-Icon ganz unten in der Pille -- wie das Exit-Icon am Ende
      der Sidebar im Referenzvideo. Gleiche Kreis-Mechanik wie oben, nur
      ohne "aktiv"-Zustand (es ist kein Ansichts-Tab). */
-  .sidebar-foot { margin-top: auto; padding-top: 10px; }
+  .sidebar-foot { margin-top: auto; padding-top: 10px; width: 100%; display: flex; justify-content: center; }
   .sidebar-foot button {
-    display: flex; align-items: center; justify-content: center;
-    width: 42px; height: 42px; background: none; border: none; cursor: pointer;
-    color: var(--sidebar-dark-icon); border-radius: 50%; position: relative;
-    transition: color .15s ease, background .15s ease;
+    display: flex; align-items: center; justify-content: flex-start;
+    width: 42px; height: 42px; padding-left: 12px; background: none; border: none; cursor: pointer;
+    color: var(--sidebar-dark-icon); border-radius: 21px; position: relative; overflow: hidden;
+    transition: color .15s ease, background .15s ease, width .26s var(--lift-ease);
   }
-  .sidebar-foot button .ico { display: flex; width: 18px; height: 18px; transition: transform .18s var(--lift-ease); }
+  .sidebar-foot button .ico { display: flex; width: 18px; height: 18px; flex-shrink: 0; transition: transform .18s var(--lift-ease); }
   .sidebar-foot button:hover { color: #fff; background: var(--sidebar-dark-hover); }
   .sidebar-foot button:hover .ico { transform: scale(1.15); }
   .sidebar-foot button::after {
@@ -195,6 +232,49 @@
     box-shadow: var(--shadow-pop); z-index: 20;
   }
   .sidebar-foot button:hover::after, .sidebar-foot button:focus-visible::after { opacity: 1; }
+
+  /* ---------- UNTERE DOCK-LEISTE (26.12.2026) ----------
+     Schwebende Schnellzugriffsleiste nach dem TikTok-Referenzvideo
+     "Admin Dashboard V45" -- gleiche Glas-Optik wie die Sidebar, nur
+     horizontal und unten mittig fixiert. Enthält die 5 meistgenutzten
+     Ansichten als Shortcut, unabhängig vom Sidebar-Zustand immer
+     erreichbar. Teilt sich Icons/Klick-Logik mit der Sidebar (gleiche
+     data-view-Attribute, siehe JS weiter unten). */
+  .dock-bar {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+    z-index: 30;
+    background: rgba(14,14,21,.82);
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 999px;
+    padding: 9px 12px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 20px 44px rgba(0,0,0,.5);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+  }
+  .dock-tabs { display: flex; align-items: center; gap: 4px; }
+  .dock-tabs button {
+    display: flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px;
+    background: none; border: none; cursor: pointer;
+    color: var(--sidebar-dark-icon); border-radius: 50%; position: relative;
+    transition: color .15s ease, background .15s ease, transform .18s var(--lift-ease);
+  }
+  .dock-tabs button .ico { display: flex; width: 19px; height: 19px; }
+  .dock-tabs button .ico svg { width: 100%; height: 100%; }
+  .dock-tabs button:hover { color: #fff; background: var(--sidebar-dark-hover); transform: translateY(-4px); }
+  .dock-tabs button.active { color: var(--sidebar-dark-icon-active); background: var(--sidebar-dark-active-circle); }
+  .dock-tabs button::after {
+    content: attr(data-label);
+    position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+    background: #1c1a1e; color: #fff; font-size: 12px; font-weight: 600; font-family: "Inter", sans-serif;
+    padding: 6px 11px; border-radius: 999px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity .12s ease;
+    box-shadow: var(--shadow-pop); z-index: 31;
+  }
+  .dock-tabs button:hover::after, .dock-tabs button:focus-visible::after { opacity: 1; }
+  @media (max-width: 880px) {
+    .dock-bar { display: none; }
+  }
 
   /* ---------- MAIN ---------- */
   .main { flex: 1; min-width: 0; padding: 44px 50px 110px; max-width: 1260px; }
@@ -857,6 +937,7 @@
           <rect x="2" y="2" width="6" height="6" rx="1.5"/><rect x="10" y="2" width="6" height="6" rx="1.5"/>
           <rect x="2" y="10" width="6" height="6" rx="1.5"/><rect x="10" y="10" width="6" height="6" rx="1.5"/>
         </svg></span>
+        <span class="label">Übersicht</span>
       </button>
       <button data-view="objekte" data-label="Objekte" title="Objekte">
         <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -865,6 +946,7 @@
           <rect x="5.5" y="9" width="2" height="2"/><rect x="10.5" y="9" width="2" height="2"/>
           <rect x="7.3" y="12.3" width="3.4" height="3.7"/>
         </svg></span>
+        <span class="label">Objekte</span>
       </button>
       <button data-view="finanzierung" data-label="Finanzierung &amp; Vermögen" title="Finanzierung &amp; Vermögen">
         <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -873,12 +955,14 @@
           <line x1="11" y1="6.5" x2="11" y2="13.5"/><line x1="14.8" y1="6.5" x2="14.8" y2="13.5"/>
           <line x1="2" y1="15" x2="16" y2="15"/>
         </svg></span>
+        <span class="label">Finanzierung &amp; Vermögen</span>
       </button>
       <button data-view="cashflow" data-label="Cashflow" title="Cashflow">
         <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="2.5,12.5 6.5,8 9.5,10.5 15.5,4"/>
           <polyline points="11.3,4 15.5,4 15.5,8.2"/>
         </svg></span>
+        <span class="label">Cashflow</span>
       </button>
       <button data-view="rechner" data-label="Darlehensrechner" title="Darlehensrechner">
         <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -886,6 +970,7 @@
           <circle cx="6" cy="10.8" r=".55" fill="currentColor" stroke="none"/><circle cx="9" cy="10.8" r=".55" fill="currentColor" stroke="none"/><circle cx="12" cy="10.8" r=".55" fill="currentColor" stroke="none"/>
           <circle cx="6" cy="13.4" r=".55" fill="currentColor" stroke="none"/><circle cx="9" cy="13.4" r=".55" fill="currentColor" stroke="none"/><circle cx="12" cy="13.4" r=".55" fill="currentColor" stroke="none"/>
         </svg></span>
+        <span class="label">Darlehensrechner</span>
       </button>
       <button data-view="wertermittlung" data-label="Wertermittlung" title="Wertermittlung">
         <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
@@ -893,12 +978,14 @@
           <path d="M3.5 4.2 L1.8 8.2 A2.1 2.1 0 0 0 5.2 8.2 Z"/><path d="M14.5 4.2 L12.8 8.2 A2.1 2.1 0 0 0 16.2 8.2 Z"/>
           <line x1="6" y1="16" x2="12" y2="16"/>
         </svg></span>
+        <span class="label">Wertermittlung</span>
       </button>
       <button data-view="miete" data-label="Buchungen" title="Buchungen">
         <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="9" cy="9" r="6.7"/>
           <text x="9" y="12.2" font-size="8" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="Arial, sans-serif">€</text>
         </svg></span>
+        <span class="label">Buchungen</span>
       </button>
       <button data-view="autohandel" data-label="Autohandel" title="Autohandel">
         <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
@@ -906,12 +993,14 @@
           <rect x="1.8" y="11.2" width="14.4" height="3.6" rx="1.2"/>
           <circle cx="5" cy="14.8" r="1.2" fill="currentColor" stroke="none"/><circle cx="13" cy="14.8" r="1.2" fill="currentColor" stroke="none"/>
         </svg></span>
+        <span class="label">Autohandel</span>
       </button>
       <button data-view="fahrzeugbewertung" data-label="Fahrzeugbewertung" title="Fahrzeugbewertung">
         <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
           <ellipse cx="9" cy="5.3" rx="6" ry="2.1"/>
           <path d="M3 5.3 V8.7 A6 2.1 0 0 0 15 8.7 V5.3"/><path d="M3 8.9 V12.3 A6 2.1 0 0 0 15 12.3 V8.9"/>
         </svg></span>
+        <span class="label">Fahrzeugbewertung</span>
       </button>
       <button data-view="steuer" data-label="Steuer" title="Steuer">
         <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
@@ -922,6 +1011,7 @@
           <path d="M11 11.5 L15.5 11.5 L15.5 16 L11 16 Z"/>
           <text x="13.25" y="14.6" font-size="5.3" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="Arial, sans-serif">%</text>
         </svg></span>
+        <span class="label">Steuer</span>
       </button>
       <button data-view="daten" data-label="Daten" title="Daten">
         <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
@@ -929,6 +1019,7 @@
           <line x1="2.5" y1="9" x2="15.5" y2="9"/><circle cx="6.5" cy="9" r="1.6" fill="currentColor" stroke="none"/>
           <line x1="2.5" y1="13" x2="15.5" y2="13"/><circle cx="13" cy="13" r="1.6" fill="currentColor" stroke="none"/>
         </svg></span>
+        <span class="label">Daten</span>
       </button>
     </nav>
 
@@ -939,9 +1030,58 @@
           <path d="M7.5 2.5 H4 A1.3 1.3 0 0 0 2.7 3.8 V14.2 A1.3 1.3 0 0 0 4 15.5 H7.5"/>
           <line x1="7" y1="9" x2="15.5" y2="9"/><polyline points="12,5.8 15.5,9 12,12.2"/>
         </svg></span>
+        <span class="label">Abmelden</span>
       </button>
     </div>
   </aside>
+
+  <!-- Untere Dock-Leiste (26.12.2026): Schnellzugriff auf die 5
+       meistgenutzten Ansichten, schwebend unten mittig fixiert, nach
+       dem TikTok-Referenzvideo "Admin Dashboard V45". Gleiche
+       data-view-Werte wie die Sidebar-Icons -- Klick-Logik und
+       Aktiv-Markierung teilen sich beide Leisten (siehe JS). -->
+  <nav class="dock-bar" aria-label="Schnellzugriff">
+    <div class="dock-tabs">
+    <button data-view="dashboard" class="active" data-label="Übersicht" title="Übersicht">
+      <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="2" width="6" height="6" rx="1.5"/><rect x="10" y="2" width="6" height="6" rx="1.5"/>
+        <rect x="2" y="10" width="6" height="6" rx="1.5"/><rect x="10" y="10" width="6" height="6" rx="1.5"/>
+      </svg></span>
+    </button>
+    <button data-view="objekte" data-label="Objekte" title="Objekte">
+      <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="2" width="12" height="14" rx="1"/>
+        <rect x="5.5" y="5" width="2" height="2"/><rect x="10.5" y="5" width="2" height="2"/>
+        <rect x="5.5" y="9" width="2" height="2"/><rect x="10.5" y="9" width="2" height="2"/>
+        <rect x="7.3" y="12.3" width="3.4" height="3.7"/>
+      </svg></span>
+    </button>
+    <button data-view="finanzierung" data-label="Finanzierung &amp; Vermögen" title="Finanzierung &amp; Vermögen">
+      <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="2,6.5 9,2 16,6.5"/><line x1="2" y1="6.5" x2="16" y2="6.5"/>
+        <line x1="3.2" y1="6.5" x2="3.2" y2="13.5"/><line x1="7" y1="6.5" x2="7" y2="13.5"/>
+        <line x1="11" y1="6.5" x2="11" y2="13.5"/><line x1="14.8" y1="6.5" x2="14.8" y2="13.5"/>
+        <line x1="2" y1="15" x2="16" y2="15"/>
+      </svg></span>
+    </button>
+    <button data-view="miete" data-label="Buchungen" title="Buchungen">
+      <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="9" cy="9" r="6.7"/>
+        <text x="9" y="12.2" font-size="8" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="Arial, sans-serif">€</text>
+      </svg></span>
+    </button>
+    <button data-view="steuer" data-label="Steuer" title="Steuer">
+      <span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="2" width="10" height="14" rx="1.2"/>
+        <line x1="5.3" y1="5.3" x2="10.7" y2="5.3"/>
+        <line x1="5.3" y1="8" x2="10.7" y2="8"/>
+        <line x1="5.3" y1="10.7" x2="8.5" y2="10.7"/>
+        <path d="M11 11.5 L15.5 11.5 L15.5 16 L11 16 Z"/>
+        <text x="13.25" y="14.6" font-size="5.3" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="Arial, sans-serif">%</text>
+      </svg></span>
+    </button>
+    </div>
+  </nav>
 
   <main class="main">
     <div class="page-head">
@@ -3941,15 +4081,21 @@ function goToObjektCard(objektId) {
   goToViewAndScroll("objekte", "objekt-" + objektId);
 }
 
-document.querySelectorAll("nav.tabs button").forEach(btn => {
+// Sidebar-Icons und die untere Dock-Leiste zeigen beide dieselben
+// Ansichten (gleiche data-view-Werte) -- ein Klick auf eine der beiden
+// muss daher den "active"-Zustand in BEIDEN Leisten synchron halten,
+// nicht nur in der, auf die geklickt wurde.
+document.querySelectorAll("nav.tabs button, .dock-tabs button").forEach(btn => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
+    const view = btn.dataset.view;
+    document.querySelectorAll("nav.tabs button, .dock-tabs button").forEach(b => {
+      b.classList.toggle("active", b.dataset.view === view);
+    });
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-    btn.classList.add("active");
-    const activeView = document.getElementById("view-" + btn.dataset.view);
+    const activeView = document.getElementById("view-" + view);
     activeView.classList.add("active");
     animateCountUp(activeView);
-    const t = VIEW_TITLES[btn.dataset.view];
+    const t = VIEW_TITLES[view];
     if (t) {
       document.getElementById("page-title").textContent = t[0];
       document.getElementById("page-sub").textContent = t[1];
