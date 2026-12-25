@@ -245,6 +245,22 @@
   .card h2 { font-size: 16px; margin: 0 0 18px; color: var(--text); font-weight: 700; display:flex; align-items:center; gap:10px; letter-spacing: 0; }
   .card h3 { font-size: 12px; margin: 22px 0 13px; color: var(--muted); font-weight: 700; letter-spacing: .02em; }
 
+  /* ---------- Übersicht: Kacheln anklickbar machen (25.12.2026) ----------
+     .clickable nutzt bewusst nur cursor:pointer -- den eigentlichen
+     Hover-Lift (translateY + Schatten) liefern weiterhin die schon
+     vorhandenen :hover-Regeln von .card/.kpi/.stat-chart-card, damit
+     anklickbare und nicht-anklickbare Kacheln optisch nicht auseinanderlaufen.
+     .highlight-jump markiert nach einem Sprung (z.B. Dashboard-Kachel ->
+     Objekte-Tab) kurz die Ziel-Karte -- per dezenter Rahmen-/Schatten-
+     Übergangsfarbe statt hartem Blinken, da .card ohnehin schon
+     border-color/box-shadow in der transition-Property stehen hat. */
+  .clickable { cursor: pointer; }
+  .card.highlight-jump {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(255,56,92,.22), var(--shadow-card);
+  }
+  .clickable-row { cursor: pointer; }
+
   /* ---------- Objekt "Listing"-Darstellung ---------- */
   .listing-hero {
     position: relative; width: 100%;
@@ -1315,24 +1331,37 @@ function getFaelligkeiten() {
     if (o.zinsbindungEnde) {
       const faellig = new Date(o.zinsbindungEnde + "T00:00:00");
       const d = tage(faellig);
-      if (d <= 365) liste.push({ typ: "Zinsbindung", text: o.adresse, datum: faellig, tage: d, horizon: 365 });
+      if (d <= 365) liste.push({ typ: "Zinsbindung", text: o.adresse, datum: faellig, tage: d, horizon: 365, objektId: o.id });
     }
     for (const e of o.einheiten) {
       if (e.mietende) {
         const faellig = new Date(e.mietende + "T00:00:00");
         const d = tage(faellig);
-        if (d <= 90) liste.push({ typ: "Mietende", text: `${o.adresse} — ${e.name}${e.mieterName ? " (" + e.mieterName + ")" : ""}`, datum: faellig, tage: d, horizon: 90 });
+        if (d <= 90) liste.push({ typ: "Mietende", text: `${o.adresse} — ${e.name}${e.mieterName ? " (" + e.mieterName + ")" : ""}`, datum: faellig, tage: d, horizon: 90, objektId: o.id });
       }
       if (e.kautionRestfaelligAm && Number(e.kautionBezahlt || 0) < Number(e.kautionSoll || 0)) {
         const faellig = new Date(e.kautionRestfaelligAm + "T00:00:00");
         const d = tage(faellig);
-        if (d <= 30) liste.push({ typ: "Kaution-Rest", text: `${o.adresse} — ${e.name}${e.mieterName ? " (" + e.mieterName + ")" : ""}`, datum: faellig, tage: d, horizon: 30 });
+        if (d <= 30) liste.push({ typ: "Kaution-Rest", text: `${o.adresse} — ${e.name}${e.mieterName ? " (" + e.mieterName + ")" : ""}`, datum: faellig, tage: d, horizon: 30, objektId: o.id });
       }
     }
   }
 
   liste.sort((a, b) => a.datum - b.datum);
   return liste;
+}
+
+// Jede Fälligkeits-Zeile führt zur Stelle, wo genau dieses Feld gepflegt
+// wird: TÜV -> Autohandel (dort liegt tuevBis), Zinsbindung -> Finanzierung
+// (zinsbindungEnde wird dort bearbeitet, inkl. Sprung zur richtigen
+// Objekt-Karte), Mietende/Kaution-Rest -> Objekte (dort stehen Mieter &
+// Kaution je Einheit). Kein Treffer (sollte nicht vorkommen) = Zeile bleibt
+// unklickbar statt ins Leere zu verlinken.
+function faelligkeitRowClick(x) {
+  if (x.typ === "TÜV") return { onclick: "goToView('autohandel')", title: "Zu Autohandel springen" };
+  if (x.typ === "Zinsbindung" && x.objektId) return { onclick: `goToViewAndScroll('finanzierung','finanzierung-${x.objektId}')`, title: "Zu Finanzierung springen" };
+  if ((x.typ === "Mietende" || x.typ === "Kaution-Rest") && x.objektId) return { onclick: `goToObjektCard('${x.objektId}')`, title: "Zum Objekt springen" };
+  return null;
 }
 
 function faelligkeitenWidget() {
@@ -1343,7 +1372,8 @@ function faelligkeitenWidget() {
   const rows = liste.map(x => {
     const dringlichkeit = x.tage < 0 ? "red" : x.tage <= 14 ? "red" : x.tage <= 30 ? "gold" : "muted";
     const wann = x.tage < 0 ? `${Math.abs(x.tage)} Tage überfällig` : x.tage === 0 ? "heute" : `in ${x.tage} Tagen`;
-    return `<tr>
+    const klick = faelligkeitRowClick(x);
+    return `<tr${klick ? ` class="clickable-row" onclick="${klick.onclick}" title="${klick.title}"` : ""}>
       <td><span class="tag ${dringlichkeit}">${x.typ}</span></td>
       <td>${x.text}</td>
       <td>${fmtDate(x.datum.toISOString().slice(0,10))}</td>
@@ -2028,7 +2058,7 @@ function renderDashboard() {
     const metaText = `${o.einheiten.length} Einheit${o.einheiten.length === 1 ? "" : "en"}${o.typ ? " · " + o.typ : ""}${o.baujahr ? " · Baujahr " + o.baujahr : ""}`;
 
     html += `
-      <div class="card">
+      <div class="card clickable" onclick="goToObjektCard('${o.id}')" title="Zum Objekt springen">
         ${listingHero(o, metaText)}
         <div class="grid-kpi">
           <div class="kpi"><div class="label">Soll-Kaltmiete (alle Einheiten) €/Monat</div><div class="value">${fmtEUR(sollMieteMonat)}</div></div>
@@ -2087,22 +2117,22 @@ function renderDashboard() {
       <button class="hero-btn" onclick="goToView('objekte')"><span class="plus">+</span> Neues Objekt</button>
     </div>
     <div class="grid-kpi">
-      <div class="kpi hero"><div class="kpi-row"><span class="kpi-icon onhero">↗</span><div class="label">Überschuss vor Steuern gesamt €/Monat</div></div><div class="value ${gesamtUeberschussVorSteuern >= 0 ? 'green' : 'red'}">${fmtEUR(gesamtUeberschussVorSteuern)}</div><div class="sub-note">Soll-Kaltmiete abzüglich aller Kreditraten (Zins + Tilgung)</div></div>
+      <div class="kpi hero clickable" onclick="goToView('finanzierung')" title="Zu Finanzierung &amp; Vermögen springen"><div class="kpi-row"><span class="kpi-icon onhero">↗</span><div class="label">Überschuss vor Steuern gesamt €/Monat</div></div><div class="value ${gesamtUeberschussVorSteuern >= 0 ? 'green' : 'red'}">${fmtEUR(gesamtUeberschussVorSteuern)}</div><div class="sub-note">Soll-Kaltmiete abzüglich aller Kreditraten (Zins + Tilgung)</div></div>
     </div>
     <div class="stat-chart-grid">
-      <div class="stat-chart-card magenta">
+      <div class="stat-chart-card magenta clickable" onclick="goToView('miete'); setBuchungTyp('einnahme')" title="Zu Buchungen (Einnahmen) springen">
         <div class="label">Gesamt-Mieteinnahmen (erfasst)</div>
         <div class="value">${fmtEUR(gesamtEinnahmen)}</div>
         <div class="sub-note">letzte 6 Monate</div>
         ${renderSparklineArea(monateEinnahmen)}
       </div>
-      <div class="stat-chart-card skyblue">
+      <div class="stat-chart-card skyblue clickable" onclick="goToView('miete'); setBuchungTyp('kosten')" title="Zu Buchungen (Kosten) springen">
         <div class="label">Kosten nach Kategorie</div>
         <div class="value">${fmtEUR(gesamtKostenUmlage + gesamtKostenSelbst)}</div>
         <div class="sub-note">Top ${topKategorien.length} von ${Object.keys(kostenNachKategorie).length} Kategorien</div>
         ${renderBreakdownRows(topKategorien)}
       </div>
-      <div class="stat-chart-card deepgreen">
+      <div class="stat-chart-card deepgreen clickable" onclick="goToView('finanzierung')" title="Zu Finanzierung &amp; Vermögen springen">
         <div class="label">Vermögensaufbau je Objekt</div>
         <div class="value">${fmtEUR(gesamtVermoegen)}</div>
         <div class="sub-note">Tilgung + Mietüberschuss, gesamt</div>
@@ -2111,7 +2141,7 @@ function renderDashboard() {
     </div>
     <div class="grid-row2">
       ${faelligkeitenWidget()}
-      <div class="card">
+      <div class="card clickable" onclick="goToView('miete'); setBuchungTyp('kosten')" title="Zu Buchungen (Kosten) springen">
         <h2>🥧 Kosten-Aufteilung</h2>
         <div class="donut-card-body">
           ${renderTwoSegmentDonut({ value: gesamtKostenSelbst, color: "var(--accent)" }, { value: gesamtKostenUmlage, color: "#6c8cff" })}
@@ -2121,7 +2151,7 @@ function renderDashboard() {
           </div>
         </div>
       </div>
-      <div class="card">
+      <div class="card clickable" onclick="goToView('miete'); setBuchungTyp('kosten')" title="Zu Buchungen (Kosten) springen">
         <h2>📊 Kosten pro Monat</h2>
         ${renderBarChips(monateKosten.map((v, i) => ({ label: monateLabels[i], value: v, color: "var(--accent)" })))}
       </div>
@@ -2141,7 +2171,7 @@ function renderObjekte() {
 
   for (const o of DATA.objekte) {
     html += `
-      <div class="card">
+      <div class="card" id="objekt-${o.id}">
         ${listingHero(o, o.typ || "")}
         <div style="display:flex; justify-content:flex-end; margin:-6px 0 14px">
           <button class="danger" onclick="deleteObjekt('${o.id}')">Objekt löschen</button>
@@ -2565,7 +2595,7 @@ function renderFinanzierung() {
     const mietueberschuss = einnahmen - kostenSelbst;
     const vermoegen = (fk ? fk.getilgtGesamt : 0) + mietueberschuss;
 
-    html += `<div class="card">
+    html += `<div class="card" id="finanzierung-${o.id}">
       ${listingHero(o, "Finanzierung &amp; Vermögensentwicklung")}
       ${map ? `<iframe class="map-embed" src="${map}" loading="lazy"></iframe>` : `<div class="note">Keine Kartenansicht — Adresse unter "🏗️ Objekte" eintragen, dann erscheint hier automatisch die Satellitenkarte.</div>`}
 
@@ -3888,6 +3918,27 @@ const VIEW_TITLES = {
 function goToView(view) {
   const btn = document.querySelector('nav.tabs button[data-view="' + view + '"]');
   if (btn) btn.click();
+}
+
+// Dashboard-Kacheln anklickbar machen (25.12.2026): nach dem Tab-Wechsel
+// zusätzlich zur richtigen Karte scrollen und sie kurz dezent hervorheben
+// (.highlight-jump, siehe CSS-Kommentar bei .card.highlight-jump) --
+// requestAnimationFrame statt sofort, damit der Browser erst das neue
+// display:block der Ziel-View anwendet (sonst wäre scrollIntoView auf
+// einem noch unsichtbaren/0px-hohen Element wirkungslos).
+function goToViewAndScroll(view, elementId) {
+  goToView(view);
+  requestAnimationFrame(() => {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.classList.add("highlight-jump");
+    setTimeout(() => el.classList.remove("highlight-jump"), 1600);
+  });
+}
+
+function goToObjektCard(objektId) {
+  goToViewAndScroll("objekte", "objekt-" + objektId);
 }
 
 document.querySelectorAll("nav.tabs button").forEach(btn => {
