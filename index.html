@@ -843,6 +843,20 @@
     nav.tabs { flex-direction: row; margin-top: 0; }
     .sidebar-foot { margin-top: 0; margin-left: 2px; padding-top: 0; }
     .main { padding: 10px 22px 80px; }
+    /* Hover-Ausklappen (siehe weiter oben) komplett abschalten auf
+       schmalen/mobilen Bildschirmen (26.12.2026-Fix): dort ist die
+       Sidebar eine horizontale obere Leiste (Zeile statt Spalte) --
+       würde sie dennoch "aufklappen" (z.B. weil ein Tap auf iOS/Android
+       den :hover-Zustand antippt und hängen bleibt, ein bekannter
+       Touch-Browser-Effekt), kämpfen alle Buttons gleichzeitig um
+       Platz in derselben Zeile und schrumpfen/überlappen sich
+       ineinander. Deshalb hier alle Hover-Ausklapp-Regeln neutralisiert
+       -- auf Touch-Geräten bringt ein Hover-Effekt ohnehin nichts. */
+    .sidebar:hover { width: auto; border-radius: 999px; }
+    .sidebar:hover nav.tabs button,
+    .sidebar:hover .sidebar-foot button { width: 42px; }
+    .sidebar:hover nav.tabs button .label,
+    .sidebar:hover .sidebar-foot button .label { max-width: 0; opacity: 0; margin-left: 0; }
   }
   #login-screen {
     position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
